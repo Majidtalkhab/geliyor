@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.dailyReminderEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+             (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFortuneMode(mode) {
+      return mode in ['interactive', 'automatic', 'daily', 'love', 'three_card', 'yes_no'];
+    }
+
+    function isValidFortuneRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 40 &&
+             data.categoryTitle is string && data.categoryTitle.size() >= 1 && data.categoryTitle.size() <= 60 &&
+             data.mode is string && isValidFortuneMode(data.mode) &&
+             data.question is string && data.question.size() <= 300 &&
+             data.selectedCards is list && data.selectedCards.size() >= 1 && data.selectedCards.size() <= 10 &&
+             (data.selectedCards[0] is string && data.selectedCards[0].size() >= 1 && data.selectedCards[0].size() <= 100) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000 &&
+             data.individualReadings is string && data.individualReadings.size() <= 4000 &&
+             data.favorite is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'dailyReminderEnabled', 'reminderHour', 'reminderMinute', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'dailyReminderEnabled', 'reminderHour', 'reminderMinute', 'fcmToken', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'dailyReminderEnabled', 'reminderHour', 'reminderMinute', 'fcmToken', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /fortunes/{fortuneId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(fortuneId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(fortuneId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'categoryId', 'categoryTitle', 'mode', 'question', 'selectedCards', 'summary', 'individualReadings', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'categoryId', 'categoryTitle', 'mode', 'question', 'selectedCards', 'summary', 'individualReadings', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidFortuneRecord(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(fortuneId) &&
+                         isOwner(userId) &&
+                         isValidFortuneRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'question', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(fortuneId);
+      }
+    }
+  }
+}

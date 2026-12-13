@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">GeliYor</string>
+    <string name="app_name_persian">گلیور</string>
+    <string name="brand_slogan">دنیای فال و آگاهی</string>
+    <string name="notification_channel_daily_id">geliyor_daily_fortune</string>
+    <string name="notification_channel_daily_name">یادآور فال روزانه گلیور</string>
+    <string name="notification_channel_daily_desc">اعلان‌های روزانه فال و پیام‌های الهام‌بخش گلیور</string>
+    <string name="notification_channel_personal_id">geliyor_personalized</string>
+    <string name="notification_channel_personal_name">پیام‌های اختصاصی و دوره‌ها</string>
+    <string name="notification_channel_personal_desc">پیشنهادهای ویژه، دوره‌های جدید و اطلاعیه‌های مرجان کارت</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_fortunes">فال‌ها</string>
+    <string name="nav_courses">آموزش</string>
+    <string name="nav_store">فروشگاه</string>
+    <string name="nav_account">حساب کاربری</string>
+    <string name="auth_google_sign_in">ورود با حساب گوگل</string>
+    <string name="disclaimer_entertainment">تفسیرها و فال‌ها با هدف سرگرمی، الهام و خودآگاهی ارائه می‌شوند.</string>
+</resources>

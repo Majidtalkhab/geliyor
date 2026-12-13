@@ -1,0 +1,6 @@
+{
+  "name": "GeliYor",
+  "description": "گلیور - دنیای فال و آگاهی؛ اپلیکیشن فال، تاروت، آموزش‌های تخصصی و فروشگاه مرجان کارت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

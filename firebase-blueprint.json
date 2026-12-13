@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "GeliYor user profile and Persian daily fortune reminder preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name in Persian or Latin characters."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional user email address."
+        },
+        "dailyReminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily fortune reminder notifications are enabled."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Preferred reminder hour (0-23)."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Preferred reminder minute (0-59)."
+        },
+        "fcmToken": {
+          "type": "string",
+          "description": "Optional Firebase Cloud Messaging device registration token."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "dailyReminderEnabled",
+        "reminderHour",
+        "reminderMinute",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FortuneRecord": {
+      "title": "FortuneRecord",
+      "description": "Saved fortune-telling or tarot reading belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Identifier of fortune category (tarot, coffee, hafez, lenormand, pasoor, love, daily, other)."
+        },
+        "categoryTitle": {
+          "type": "string",
+          "description": "Persian title of the fortune category."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["interactive", "automatic", "daily", "love", "three_card", "yes_no"],
+          "description": "Reading mode used."
+        },
+        "question": {
+          "type": "string",
+          "description": "Optional intention or question entered by the user."
+        },
+        "selectedCards": {
+          "type": "string",
+          "description": "List of selected card or symbol titles (1..10 items)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Combined Persian interpretation text."
+        },
+        "individualReadings": {
+          "type": "string",
+          "description": "Detailed per-card Persian interpretations."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the user bookmarked this reading."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reading was saved (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reading was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "categoryId",
+        "categoryTitle",
+        "mode",
+        "question",
+        "selectedCards",
+        "summary",
+        "individualReadings",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and notification reminder preferences."
+    },
+    "/users/{userId}/fortunes/{fortuneId}": {
+      "schema": { "$ref": "#/entities/FortuneRecord" },
+      "description": "Saved fortune-telling and tarot readings scoped to each user."
+    }
+  }
+}
