@@ -74,6 +74,7 @@ data class DivinationItem(
     val dailyAdviceFa: String,
     val yesNoAnswerFa: String,
     val deckCategory: String,
+    val imageUri: String? = null,
 )
 
 data class GeneratedReading(

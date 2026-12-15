@@ -73,6 +73,8 @@ import kotlinx.coroutines.launch
 fun WebViewScreen(
     url: String,
     title: String,
+    postBodyBytes: ByteArray? = null,
+    onSitePageFinished: ((String) -> Unit)? = null,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -158,8 +160,10 @@ fun WebViewScreen(
 
         GeliYorWebViewBody(
             url = url,
+            postBodyBytes = postBodyBytes,
             refreshSignal = refreshSignal,
             onCachedSnapshotStateChanged = { showingCachedSnapshot = it },
+            onSitePageFinished = onSitePageFinished,
             onWebViewCreated = { webViewRef = it },
             modifier = Modifier
                 .weight(1f)
@@ -173,9 +177,11 @@ fun WebViewScreen(
 fun GeliYorWebViewBody(
     url: String,
     modifier: Modifier = Modifier,
+    postBodyBytes: ByteArray? = null,
     refreshSignal: Int = 0,
     handleBackNavigation: Boolean = false,
     onCachedSnapshotStateChanged: ((Boolean) -> Unit)? = null,
+    onSitePageFinished: ((String) -> Unit)? = null,
     onWebViewCreated: ((WebView) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -256,7 +262,8 @@ fun GeliYorWebViewBody(
                                 runCatching { CookieManager.getInstance().flush() }
 
                                 val pageUrl = finishedUrl ?: url
-                                if (pageUrl.startsWith("http") && isAllowedInAppUrl(pageUrl)) {
+                                onSitePageFinished?.invoke(pageUrl)
+                                if (postBodyBytes == null && pageUrl.startsWith("http") && isAllowedInAppUrl(pageUrl)) {
                                     scope.launch(Dispatchers.IO) {
                                         RemoteApiClient.prefetchWebPageToDisk(ctx, pageUrl)
                                     }
@@ -298,7 +305,9 @@ fun GeliYorWebViewBody(
                             }
                         }
 
-                        if (!RemoteApiClient.isNetworkAvailable(ctx)) {
+                        if (postBodyBytes != null) {
+                            postUrl(url, postBodyBytes)
+                        } else if (!RemoteApiClient.isNetworkAvailable(ctx)) {
                             val snapshot = RemoteApiClient.readHtmlSnapshot(ctx, url)
                             if (!snapshot.isNullOrBlank()) {
                                 onCachedSnapshotStateChanged?.invoke(true)

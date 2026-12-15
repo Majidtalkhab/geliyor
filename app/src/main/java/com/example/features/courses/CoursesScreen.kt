@@ -78,6 +78,7 @@ fun CoursesScreen(
     onRefresh: () -> Unit,
     onOpenCourseWeb: (url: String, title: String) -> Unit,
     onOpenFlashcards: (deckId: String) -> Unit,
+    onOpenLearningTab: (deckId: String, tab: Int) -> Unit = { deck, _ -> onOpenFlashcards(deck) },
     bottomContentPadding: Dp = 96.dp,
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -172,12 +173,12 @@ fun CoursesScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "یادگیری تعاملی با فلش‌کارت و آزمون",
+                                text = "آکادمی یادگیری تعاملی گلیور",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = GoldLight,
                             )
                             Text(
-                                text = "تاروت، اوراکل رومانس و لنورماند گیلد — پایان هر ۶ کارت آزمون چالشی",
+                                text = "درس‌های مرحله‌ای، تمرین مستقیم و معکوس، آزمون و فلش‌کارت ۶تایی",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = SoftPink,
                             )
@@ -185,11 +186,27 @@ fun CoursesScreen(
                     }
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = false,
+                                onClick = { onOpenLearningTab(FlashcardDeckType.TAROT.id, 1) },
+                                label = { Text("مسیر درس‌ها") },
+                                colors = FilterChipDefaults.filterChipColors(containerColor = SurfaceCard, labelColor = GoldLight),
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = false,
+                                onClick = { onOpenLearningTab(FlashcardDeckType.TAROT.id, 2) },
+                                label = { Text("آزمایشگاه تمرین") },
+                                colors = FilterChipDefaults.filterChipColors(containerColor = SurfaceCard, labelColor = GoldLight),
+                            )
+                        }
                         items(FlashcardDeckType.entries) { deck ->
                             FilterChip(
                                 selected = false,
-                                onClick = { onOpenFlashcards(deck.id) },
-                                label = { Text("${deck.badgeEmoji} ${deck.shortTitleFa}") },
+                                onClick = { onOpenLearningTab(deck.id, 3) },
+                                label = { Text("${deck.badgeEmoji} فلش‌کارت ${deck.shortTitleFa}") },
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = SurfaceCard,
                                     labelColor = GoldLight,
@@ -200,9 +217,9 @@ fun CoursesScreen(
                     }
 
                     GoldGradientButton(
-                        text = "شروع تمرین فلش‌کارت‌ها",
+                        text = "ورود به داشبورد یادگیری و تمرین",
                         leadingIcon = Icons.Outlined.Quiz,
-                        onClick = { onOpenFlashcards(FlashcardDeckType.TAROT.id) },
+                        onClick = { onOpenLearningTab(FlashcardDeckType.TAROT.id, 0) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("courses_open_flashcards_button"),

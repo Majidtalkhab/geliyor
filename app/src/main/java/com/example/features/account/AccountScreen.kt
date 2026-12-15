@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.School
@@ -81,8 +82,11 @@ import com.example.core.util.todayDateKey
 import com.example.data.local.CatalogDiskCache
 import com.example.data.local.FortuneDataset
 import com.example.data.local.LocalAppPreferences
+import com.example.data.model.CourseAccessState
 import com.example.data.model.FortuneRecord
+import com.example.data.model.SiteAccountState
 import com.example.data.model.UserProfile
+import com.example.data.repository.GeliYorAccountRepository
 import com.example.features.auth.GoogleSignInButton
 import com.example.features.auth.signOut
 import com.example.notifications.NotificationChannels
@@ -105,10 +109,27 @@ fun AccountScreen(
     profileState: UiState<UserProfile?>,
     fortunesState: UiState<List<FortuneRecord>>,
     localPrefs: LocalAppPreferences,
+    siteAccountState: SiteAccountState,
+    siteLoginUiState: SiteLoginUiState,
+    onRecheckSiteBridge: () -> Unit,
+    onSiteMobileChanged: (String) -> Unit,
+    onSiteOtpChanged: (String) -> Unit,
+    onSiteResetOtp: () -> Unit,
+    onSiteRequestOtp: () -> Unit,
+    onSiteVerifyOtp: (onSuccess: () -> Unit) -> Unit,
+    onSiteIdentifierChanged: (String) -> Unit,
+    onSitePasswordChanged: (String) -> Unit,
+    onSitePasswordLogin: (onSuccess: () -> Unit) -> Unit,
+    onSyncSiteAccount: () -> Unit,
+    onUpdateSiteProfile: (firstName: String, lastName: String, displayName: String, email: String, onDone: (Boolean, String) -> Unit) -> Unit,
+    onToggleCourseFavorite: (String) -> Unit,
+    onOpenSiteCourse: (url: String, title: String, courseId: String) -> Unit,
+    onSiteLogout: (allDevices: Boolean) -> Unit,
     onUpdateReminderSettings: (displayName: String, enabled: Boolean, hour: Int, minute: Int) -> Unit,
     onToggleFavorite: (fortuneId: String, currentFavorite: Boolean) -> Unit,
     onDeleteFortune: (fortuneId: String) -> Unit,
     onOpenWebPortal: (url: String, title: String) -> Unit,
+    onBrowseCoursesTab: () -> Unit,
     onReplayOnboarding: () -> Unit,
     onClearAppCache: () -> Unit,
     onOpenContact: () -> Unit,
@@ -120,6 +141,13 @@ fun AccountScreen(
     val currentUser = if (isSignedIn) Firebase.auth.currentUser else null
 
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showSiteLoginSheet by remember { mutableStateOf(false) }
+    var showEditSiteProfileDialog by remember { mutableStateOf(false) }
+    var showSiteNotificationsDialog by remember { mutableStateOf(false) }
+    var showSiteLogoutDialog by remember { mutableStateOf(false) }
+    var courseFilter by remember { mutableStateOf(PurchasedCourseFilter.ALL) }
+    var showOrdersSection by remember { mutableStateOf(false) }
+
     var selectedFortune by remember { mutableStateOf<FortuneRecord?>(null) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var cacheSizeBytes by remember { mutableLongStateOf(0L) }
@@ -161,10 +189,192 @@ fun AccountScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1. User Profile / Optional Sign-In Header Card
+        // 1. Official GeliYor Site Account Section (WordPress + Digits + WooCommerce)
+        when (siteAccountState) {
+            is SiteAccountState.Loading -> {
+                item {
+                    GlassMysticalCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(18.dp),
+                        ) {
+                            CircularProgressIndicator(color = Gold, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                            Text("در حال بررسی نشست حساب کاربری سایت گلیور...", color = GoldLight)
+                        }
+                    }
+                }
+            }
+            is SiteAccountState.SignedOut -> {
+                item {
+                    SiteAccountSignedOutCard(
+                        state = siteAccountState,
+                        onOpenLoginSheet = { showSiteLoginSheet = true },
+                        onOpenDirectSiteLogin = {
+                            onOpenWebPortal(GeliYorAccountRepository.SITE_MY_ACCOUNT_URL, "ورود به حساب کاربری گلیور")
+                        },
+                        onOpenSiteSignup = {
+                            onOpenWebPortal(GeliYorAccountRepository.SITE_SIGNUP_URL, "ثبت‌نام در سایت گلیور")
+                        },
+                        onCheckBridge = onRecheckSiteBridge,
+                    )
+                }
+            }
+            is SiteAccountState.Authenticated -> {
+                item {
+                    SiteAccountProfileHeaderCard(
+                        state = siteAccountState,
+                        onSync = onSyncSiteAccount,
+                        onOpenEditProfile = { showEditSiteProfileDialog = true },
+                        onOpenNotificationsAndActivity = { showSiteNotificationsDialog = true },
+                        onOpenLogoutDialog = { showSiteLogoutDialog = true },
+                    )
+                }
+
+                // Purchased Courses Section Header & Filters
+                val courses = siteAccountState.courses
+                val filterCounts = mapOf(
+                    PurchasedCourseFilter.ALL to courses.size,
+                    PurchasedCourseFilter.ACTIVE to courses.count { it.accessState == CourseAccessState.ACTIVE },
+                    PurchasedCourseFilter.PENDING to courses.count { it.accessState == CourseAccessState.PENDING_PAYMENT },
+                    PurchasedCourseFilter.INACTIVE to courses.count { it.accessState == CourseAccessState.INACTIVE_REVOKED },
+                    PurchasedCourseFilter.FAVORITES to courses.count { it.isFavorite },
+                )
+                val visibleCourses = when (courseFilter) {
+                    PurchasedCourseFilter.ALL -> courses
+                    PurchasedCourseFilter.ACTIVE -> courses.filter { it.accessState == CourseAccessState.ACTIVE }
+                    PurchasedCourseFilter.PENDING -> courses.filter { it.accessState == CourseAccessState.PENDING_PAYMENT }
+                    PurchasedCourseFilter.INACTIVE -> courses.filter { it.accessState == CourseAccessState.INACTIVE_REVOKED }
+                    PurchasedCourseFilter.FAVORITES -> courses.filter { it.isFavorite }
+                }
+
+                item {
+                    SiteAccountMetricsAndResumeCard(
+                        activeCoursesCount = filterCounts[PurchasedCourseFilter.ACTIVE] ?: 0,
+                        pendingCoursesCount = filterCounts[PurchasedCourseFilter.PENDING] ?: 0,
+                        ordersCount = siteAccountState.orders.size,
+                        lastViewedCourse = siteAccountState.lastViewedCourse,
+                        onBrowseCoursesTab = onBrowseCoursesTab,
+                        onResumeCourse = { rec ->
+                            onOpenSiteCourse(rec.courseUrl, rec.title, rec.courseId)
+                        },
+                    )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "دوره‌های خریداری‌شده من",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = GoldLight,
+                        )
+                        if (siteAccountState.orders.isNotEmpty()) {
+                            TextButton(onClick = { showOrdersSection = !showOrdersSection }) {
+                                Icon(Icons.AutoMirrored.Outlined.ReceiptLong, contentDescription = null, tint = SoftPink, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (showOrdersSection) "بستن سفارش‌ها" else "سفارش‌ها (${siteAccountState.orders.size.toPersianDigits()})",
+                                    color = SoftPink,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    PurchasedCourseFiltersRow(
+                        selected = courseFilter,
+                        counts = filterCounts,
+                        onSelect = { courseFilter = it },
+                    )
+                }
+
+                if (visibleCourses.isEmpty()) {
+                    item {
+                        GlassMysticalCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                            ) {
+                                Icon(Icons.Outlined.School, contentDescription = null, tint = Gold, modifier = Modifier.size(34.dp))
+                                Text(
+                                    text = if (courses.isEmpty()) {
+                                        "هنوز دوره‌ای با این حساب در سایت گلیور خریداری نشده است."
+                                    } else {
+                                        "در این فیلد دوره‌ای یافت نشد."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MutedLavender,
+                                )
+                                if (courses.isEmpty()) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        OutlinedButton(onClick = onBrowseCoursesTab) {
+                                            Text("مشاهده دوره‌های گلیور", color = GoldLight)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                onOpenSiteCourse(
+                                                    GeliYorAccountRepository.SITE_PURCHASED_COURSES_URL,
+                                                    "دوره‌های خریداری‌شده در سایت",
+                                                    "",
+                                                )
+                                            },
+                                        ) {
+                                            Text("بررسی در سایت", color = SoftPink)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    items(visibleCourses, key = { "${it.orderId}_${it.courseId}" }) { course ->
+                        PurchasedCourseCard(
+                            course = course,
+                            onToggleFavorite = { onToggleCourseFavorite(course.courseId) },
+                            onOpenCourse = { onOpenSiteCourse(course.courseUrl, course.title, course.courseId) },
+                            onOpenOrderDetail = {
+                                onOpenSiteCourse(
+                                    course.orderDetailUrl.ifBlank { GeliYorAccountRepository.SITE_ORDERS_URL },
+                                    "پیگیری سفارش #${course.orderNumber}",
+                                    "",
+                                )
+                            },
+                        )
+                    }
+                }
+
+                if (showOrdersSection && siteAccountState.orders.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "تاریخچه سفارش‌های ووکامرس",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = SoftPink,
+                        )
+                    }
+                    items(siteAccountState.orders, key = { it.orderId }) { order ->
+                        SiteOrderCard(
+                            order = order,
+                            onOpenOrdersPortal = {
+                                onOpenSiteCourse(GeliYorAccountRepository.SITE_ORDERS_URL, "سفارش‌های گلیور", "")
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Optional Google Cloud Sync Header Card (Preserved for Saved Fortunes Cloud Sync)
         item {
             GlassMysticalCard(
-                borderColor = Gold.copy(alpha = 0.5f),
+                borderColor = Gold.copy(alpha = 0.35f),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -180,15 +390,15 @@ fun AccountScreen(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(58.dp)
+                                .size(50.dp)
                                 .clip(CircleShape)
                                 .background(RoyalPurple.copy(alpha = 0.6f))
-                                .border(1.5.dp, Gold, CircleShape),
+                                .border(1.5.dp, Gold.copy(alpha = 0.7f), CircleShape),
                         ) {
                             if (isSignedIn) {
                                 Text(
                                     text = displayName.firstOrNull()?.toString() ?: "گ",
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = GoldLight,
                                 )
                             } else {
@@ -196,16 +406,16 @@ fun AccountScreen(
                                     imageVector = Icons.Outlined.PersonOutline,
                                     contentDescription = null,
                                     tint = GoldLight,
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = if (isSignedIn) displayName else "استفاده بدون حساب (مهمان)",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    text = if (isSignedIn) displayName else "پشتیبان ابری فال‌ها (گوگل)",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = WhiteText,
                                 )
                                 if (isSignedIn) {
@@ -214,7 +424,7 @@ fun AccountScreen(
                                         Icons.Outlined.Verified,
                                         contentDescription = "حساب تاییدشده گوگل",
                                         tint = Gold,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
                             }
@@ -227,12 +437,12 @@ fun AccountScreen(
                             }
                             Text(
                                 text = if (isSignedIn) {
-                                    "همگام‌سازی ابری فعال است"
+                                    "همگام‌سازی ابری تاریخچه فال‌ها فعال است"
                                 } else {
-                                    "تمام امکانات فال بدون ساخت حساب در دسترس است؛ تاریخچه روی این دستگاه ذخیره می‌شود."
+                                    "تاریخچه فال‌ها روی دستگاه ذخیره می‌شود؛ برای بکاپ ابری می‌توانید با گوگل متصل شوید."
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isSignedIn) SuccessEmerald else SoftPink,
+                                color = if (isSignedIn) SuccessEmerald else MutedLavender,
                             )
                         }
                     }
@@ -375,7 +585,13 @@ fun AccountScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 GlassMysticalCard(
-                    onClick = { onOpenWebPortal("https://geliyor.ir/my-account/", "پنل دوره‌های گلیور") },
+                    onClick = {
+                        onOpenSiteCourse(
+                            GeliYorAccountRepository.SITE_PURCHASED_COURSES_URL,
+                            "پنل دوره‌های گلیور",
+                            "",
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 ) {
                     Row(
@@ -675,6 +891,61 @@ fun AccountScreen(
                 TextButton(onClick = { showAboutDialog = false }) {
                     Text("بستن", color = MutedLavender)
                 }
+            },
+        )
+    }
+
+    if (showSiteLoginSheet && siteAccountState is SiteAccountState.SignedOut) {
+        SiteLoginBottomSheet(
+            uiState = siteLoginUiState,
+            bridgeStatus = siteAccountState.bridgeStatus,
+            isCheckingBridge = siteAccountState.isCheckingBridge,
+            onDismiss = { showSiteLoginSheet = false },
+            onRecheckBridge = onRecheckSiteBridge,
+            onMobileChanged = onSiteMobileChanged,
+            onOtpChanged = onSiteOtpChanged,
+            onResetOtp = onSiteResetOtp,
+            onRequestOtp = onSiteRequestOtp,
+            onVerifyOtp = {
+                onSiteVerifyOtp { showSiteLoginSheet = false }
+            },
+            onIdentifierChanged = onSiteIdentifierChanged,
+            onPasswordChanged = onSitePasswordChanged,
+            onPasswordLogin = {
+                onSitePasswordLogin { showSiteLoginSheet = false }
+            },
+            onOpenDirectSiteLogin = {
+                showSiteLoginSheet = false
+                onOpenWebPortal(GeliYorAccountRepository.SITE_MY_ACCOUNT_URL, "ورود به حساب گلیور")
+            },
+            onOpenSiteSignup = {
+                showSiteLoginSheet = false
+                onOpenWebPortal(GeliYorAccountRepository.SITE_SIGNUP_URL, "ثبت‌نام در سایت گلیور")
+            },
+        )
+    }
+
+    if (showEditSiteProfileDialog && siteAccountState is SiteAccountState.Authenticated) {
+        EditSiteProfileDialog(
+            profile = siteAccountState.profile,
+            onDismiss = { showEditSiteProfileDialog = false },
+            onSave = onUpdateSiteProfile,
+        )
+    }
+
+    if (showSiteNotificationsDialog && siteAccountState is SiteAccountState.Authenticated) {
+        SiteNotificationsAndActivityDialog(
+            profile = siteAccountState.profile,
+            onDismiss = { showSiteNotificationsDialog = false },
+        )
+    }
+
+    if (showSiteLogoutDialog) {
+        SiteLogoutConfirmDialog(
+            onDismiss = { showSiteLogoutDialog = false },
+            onConfirmLogout = { allDevices ->
+                showSiteLogoutDialog = false
+                onSiteLogout(allDevices)
             },
         )
     }

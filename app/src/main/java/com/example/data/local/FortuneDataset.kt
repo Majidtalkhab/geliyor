@@ -38,6 +38,13 @@ object FortuneDataset {
             accentTag = "تخصصی",
         ),
         FortuneCategory(
+            id = "oracle",
+            titleFa = "فال اوراکل",
+            shortDescFa = "۴۴ کارت الهام‌بخش، جملات تأکیدی و شفا",
+            defaultMode = FortuneMode.LOVE,
+            accentTag = "نورانی",
+        ),
+        FortuneCategory(
             id = "pasoor",
             titleFa = "فال پاسور",
             shortDescFa = "پیش‌بینی رویدادهای پیش‌رو با خال‌ها",
@@ -57,13 +64,6 @@ object FortuneDataset {
             shortDescFa = "یک کارت الهام‌بخش برای انرژی امروز",
             defaultMode = FortuneMode.DAILY,
             accentTag = "روزانه",
-        ),
-        FortuneCategory(
-            id = "other",
-            titleFa = "سایر فال‌ها",
-            shortDescFa = "فال بله یا خیر و چیدمان‌های ویژه",
-            defaultMode = FortuneMode.YES_NO,
-            accentTag = "متنوع",
         ),
     )
 
@@ -365,30 +365,95 @@ object FortuneDataset {
             yesNoAnswerFa = "بله — با تدبیر و برنامه‌ریزی موفق می‌شوی.",
             deckCategory = "pasoor",
         ),
+        DivinationItem(
+            id = "pasoor_spades_ace",
+            titleFa = "تک پیک (پاسور)",
+            subtitleEn = "Ace of Spades",
+            symbolEmoji = "♠️",
+            keywordsFa = listOf("تصمیم قاطع", "گذار", "قدرت"),
+            uprightMeaningFa = "زمان برش تردیدها و تصمیم قطعی فرا رسیده؛ تغییری جدی به نفع شفافیت رخ می‌دهد.",
+            loveMeaningFa = "روشن‌شدن مرزها و گفتگوی صریح برای عبور از ابهام.",
+            dailyAdviceFa = "امروز یک تصمیم معوق را با شجاعت نهایی کن.",
+            yesNoAnswerFa = "تنها با قاطعیت و کنار گذاشتن تردید.",
+            deckCategory = "pasoor",
+        ),
+        DivinationItem(
+            id = "pasoor_clubs_queen",
+            titleFa = "بی‌بی گشنیز (پاسور)",
+            subtitleEn = "Queen of Clubs",
+            symbolEmoji = "♣️",
+            keywordsFa = listOf("همکاری", "دوست حامی", "پیشرفت"),
+            uprightMeaningFa = "بانویی باهوش و خوش‌فکر یا همکاری دوستانه در کار به کمک شما می‌آید.",
+            loveMeaningFa = "گفتگوی گرم و مشاوره‌ای دلگرم‌کننده از سوی دوستی نزدیک.",
+            dailyAdviceFa = "امروز از مشورت و هم‌افزایی تیمی بهره ببر.",
+            yesNoAnswerFa = "بله — همراهی مثبت در کنار توست.",
+            deckCategory = "pasoor",
+        ),
+        DivinationItem(
+            id = "pasoor_hearts_queen",
+            titleFa = "بی‌بی دل (پاسور)",
+            subtitleEn = "Queen of Hearts",
+            symbolEmoji = "♥️",
+            keywordsFa = listOf("مهربانی", "وفاداری", "آرامش خانه"),
+            uprightMeaningFa = "محبت بی‌پرده، دلسوزی و خبر خوش عاطفی فضای پیرامون شما را گرم می‌کند.",
+            loveMeaningFa = "احساس عمیق متقابل و وفاداری قلبی.",
+            dailyAdviceFa = "با نرمی و لبخند با اطرافیان برخورد کن.",
+            yesNoAnswerFa = "بله — بسیار خوش‌یمن در روابط.",
+            deckCategory = "pasoor",
+        ),
+        DivinationItem(
+            id = "pasoor_diamonds_ten",
+            titleFa = "ده خشت (پاسور)",
+            subtitleEn = "Ten of Diamonds",
+            symbolEmoji = "♦️",
+            keywordsFa = listOf("برکت مالی", "گشایش", "دستاورد"),
+            uprightMeaningFa = "گشایش مالی ملموس، تسویه حساب خوشایند یا سفر سودآور در پیش است.",
+            loveMeaningFa = "احساس امنیت و رفاه مشترک در زندگی.",
+            dailyAdviceFa = "قدر فرصت مالی امروز را بدان و پس‌انداز هوشمندانه داشته باش.",
+            yesNoAnswerFa = "قطعاً بله — نشانه روشنی از فراوانی.",
+            deckCategory = "pasoor",
+        ),
     )
 
     fun itemsForCategory(categoryId: String): List<DivinationItem> {
         return when (categoryId) {
-            "tarot", "love", "daily" -> tarotCards
-            "coffee" -> coffeeSymbols + tarotCards.take(4)
-            "hafez" -> hafezGhazals + tarotCards.take(4)
-            "lenormand" -> otherSymbols.filter { it.deckCategory == "lenormand" } + tarotCards.take(6)
-            "pasoor" -> otherSymbols.filter { it.deckCategory == "pasoor" } + tarotCards.take(6)
-            else -> tarotCards + coffeeSymbols + hafezGhazals + otherSymbols
+            "tarot", "love", "daily" -> TarotDeckDataset.allCards.map { it.toDivinationItem() }
+            "coffee" -> coffeeSymbols
+            "hafez" -> hafezGhazals
+            "lenormand" -> LenormandDeckDataset.allCards.map { it.toDivinationItem() }
+            "oracle" -> OracleDeckDataset.allCards.map { it.toDivinationItem() }
+            "pasoor" -> otherSymbols.filter { it.deckCategory == "pasoor" }
+            else -> TarotDeckDataset.allCards.map { it.toDivinationItem() }
         }
     }
 
     fun getCategory(categoryId: String): FortuneCategory {
+        if (categoryId == "other") {
+            return FortuneCategory(
+                id = "other",
+                titleFa = "بله یا خیر",
+                shortDescFa = "پاسخ روشن به یک پرسش مشخص",
+                defaultMode = FortuneMode.YES_NO,
+                accentTag = "فوری",
+            )
+        }
         return categories.firstOrNull { it.id == categoryId } ?: categories.first()
     }
 
     fun dailyCardForDate(dateKey: String, savedCardId: String): DivinationItem {
+        val fullDeck = TarotDeckDataset.allCards
         if (savedCardId.isNotBlank()) {
-            tarotCards.firstOrNull { it.id == savedCardId }?.let { return it }
+            fullDeck.firstOrNull { it.id == savedCardId }?.let { return it.toDivinationItem() }
+            tarotCards.firstOrNull { it.id == savedCardId }?.let { fallback ->
+                val matchingFull = fullDeck.firstOrNull {
+                    fallback.subtitleEn.startsWith(it.titleEn, ignoreCase = true)
+                }
+                return matchingFull?.toDivinationItem() ?: fallback
+            }
         }
         val seed = dateKey.hashCode()
-        val idx = kotlin.math.abs(seed) % tarotCards.size
-        return tarotCards[idx]
+        val idx = kotlin.math.abs(seed) % fullDeck.size
+        return fullDeck[idx].toDivinationItem()
     }
 
     fun buildReading(

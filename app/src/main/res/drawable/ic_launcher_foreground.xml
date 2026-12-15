@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_geliyor_icon_clean"
+        android:drawable="@drawable/ic_geliyor_spade_emblem_1797359959218"
         android:gravity="center" />
 </layer-list>

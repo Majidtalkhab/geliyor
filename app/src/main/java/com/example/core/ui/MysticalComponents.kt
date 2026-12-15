@@ -400,13 +400,37 @@ fun FlippableTarotCard(
                         Brush.verticalGradient(
                             listOf(Color(0xFF2B124C), DeepPurple, DarkBackground)
                         )
-                    )
-                    .padding(12.dp),
+                    ),
             ) {
+                val uri = item?.imageUri
+                if (!uri.isNullOrBlank()) {
+                    val ctx = LocalContext.current
+                    AsyncImage(
+                        model = ImageRequest.Builder(ctx).data(uri).crossfade(true).build(),
+                        contentDescription = item.titleFa,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to DarkBackground.copy(alpha = 0.45f),
+                                    0.35f to Color.Transparent,
+                                    0.7f to Color.Transparent,
+                                    1.0f to DarkBackground.copy(alpha = 0.90f),
+                                )
+                            )
+                    )
+                }
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp),
                 ) {
                     if (!positionLabel.isNullOrBlank()) {
                         Text(
@@ -415,26 +439,42 @@ fun FlippableTarotCard(
                             color = SoftPink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .background(DarkBackground.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     } else {
                         Spacer(modifier = Modifier.height(2.dp))
                     }
 
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(CircleShape)
-                            .background(Gold.copy(alpha = 0.14f))
-                            .border(1.dp, Gold.copy(alpha = 0.55f), CircleShape),
-                    ) {
-                        Text(
-                            text = item?.symbolEmoji ?: "✨",
-                            fontSize = 28.sp,
-                        )
+                    if (uri.isNullOrBlank()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(Gold.copy(alpha = 0.14f))
+                                .border(1.dp, Gold.copy(alpha = 0.55f), CircleShape),
+                        ) {
+                            Text(
+                                text = item?.symbolEmoji ?: "✨",
+                                fontSize = 28.sp,
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (!uri.isNullOrBlank()) DarkBackground.copy(alpha = 0.72f) else Color.Transparent,
+                                RoundedCornerShape(8.dp),
+                            )
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
+                    ) {
                         Text(
                             text = item?.titleFa ?: "کارت گلیور",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),

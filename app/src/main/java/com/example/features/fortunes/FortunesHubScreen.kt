@@ -53,6 +53,7 @@ import com.example.ui.theme.WhiteText
 @Composable
 fun FortunesHubScreen(
     onLaunchReading: (categoryId: String, mode: FortuneMode) -> Unit,
+    onOpenGallery: (deckCategory: String) -> Unit = {},
     onOpenFlashcards: () -> Unit,
     onOpenAbjadTool: () -> Unit,
     onOpenSaadNahsTool: () -> Unit,
@@ -230,6 +231,41 @@ fun FortunesHubScreen(
         }
 
         item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("tarot") },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("گالری تاروت", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۷۸ کارت کامل", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("lenormand") },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("لنورماند", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۴۴ کارت گیلد", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("oracle") },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("اوراکل", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۴۴ کارت نوری", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+            }
+        }
+
+        item {
             GlassMysticalCard(
                 onClick = onOpenFlashcards,
                 modifier = Modifier.fillMaxWidth(),
@@ -240,16 +276,16 @@ fun FortunesHubScreen(
                         .fillMaxWidth()
                         .padding(14.dp),
                 ) {
-                    Icon(Icons.Outlined.Quiz, contentDescription = "فلش‌کارت‌های آموزشی", tint = GoldLight)
+                    Icon(Icons.Outlined.Quiz, contentDescription = "آکادمی یادگیری تعاملی", tint = GoldLight)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "آموزش فلش‌کارت تاروت، رومانس و لنورماند گیلد",
+                            text = "آکادمی تعاملی تاروت، لنورماند و اوراکل",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = WhiteText,
                         )
                         Text(
-                            text = "همراه با آزمون چالشی ۶ کارتی",
+                            text = "درس‌های مرحله‌ای، تمرین مستقیم/معکوس، آزمون و فلش‌کارت ۶تایی",
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedLavender,
                         )

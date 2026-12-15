@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -97,6 +98,7 @@ fun HomeScreen(
     onRevealDailyCard: () -> Unit,
     onSaveDailyReading: (GeneratedReading) -> Unit,
     onOpenFortuneFlow: (categoryId: String, mode: FortuneMode) -> Unit,
+    onOpenGallery: (deckCategory: String) -> Unit = {},
     onOpenAllCourses: () -> Unit,
     onOpenCourseWeb: (CourseItem) -> Unit,
     onOpenAllStore: () -> Unit,
@@ -440,7 +442,63 @@ fun HomeScreen(
             }
         }
 
-        // 5.5 Flashcards Learning & Abjad & Saad/Nahs Tools
+        // 5.2 Card Galleries Strip (78 Tarot, 44 Lenormand, 44 Oracle)
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("tarot") },
+                    cornerRadius = 14.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                    ) {
+                        Text("گالری تاروت", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۷۸ کارت کامل", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("lenormand") },
+                    cornerRadius = 14.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                    ) {
+                        Text("لنورماند", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۴۴ کارت گیلد", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+                GlassMysticalCard(
+                    onClick = { onOpenGallery("oracle") },
+                    cornerRadius = 14.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                    ) {
+                        Text("اوراکل الهام", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = GoldLight)
+                        Text("۴۴ کارت نوری", style = MaterialTheme.typography.labelSmall, color = MutedLavender)
+                    }
+                }
+            }
+        }
+
+        // 5.5 Interactive Learning Academy & Abjad & Saad/Nahs Tools
         item {
             Column(
                 modifier = Modifier
@@ -449,8 +507,8 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 SectionHeader(
-                    title = "یادگیری فلش‌کارت و ابزارهای ابجد",
-                    actionText = "شروع فلش‌کارت",
+                    title = "آکادمی تعاملی و ابزارهای ابجد",
+                    actionText = "ورود به آکادمی",
                     onActionClick = { onOpenFlashcards(null) },
                 )
 
@@ -475,17 +533,17 @@ fun HomeScreen(
                                 .background(RoyalPurple.copy(alpha = 0.55f))
                                 .border(1.dp, GoldBorderSubtle, RoundedCornerShape(14.dp)),
                         ) {
-                            Icon(Icons.Outlined.Quiz, contentDescription = "فلش‌کارت آموزشی", tint = GoldLight)
+                            Icon(Icons.Outlined.Quiz, contentDescription = "آکادمی یادگیری تعاملی", tint = GoldLight)
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "فلش‌کارت تاروت، اوراکل رومانس و لنورماند گیلد",
+                                text = "یادگیری تعاملی تاروت، لنورماند و اوراکل",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = GoldLight,
                             )
                             Text(
-                                text = "یادگیری تعاملی کارت‌ها + آزمون چالشی در پایان هر ۶ کارت",
+                                text = "درس‌های مرحله‌ای، تمرین مستقیم/معکوس، آزمون و داشبورد پیشرفت",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MutedLavender,
                             )
@@ -945,6 +1003,7 @@ fun categoryIcon(id: String): ImageVector = when (id) {
     "coffee" -> Icons.Outlined.Coffee
     "hafez" -> Icons.Outlined.MenuBook
     "lenormand" -> Icons.Outlined.Stars
+    "oracle" -> Icons.Outlined.Spa
     "pasoor" -> Icons.Outlined.Casino
     "love" -> Icons.Outlined.FavoriteBorder
     "daily" -> Icons.Outlined.WbSunny
